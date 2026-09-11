@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bookworm - Reading Tracker</title>
+<style>
+:root{--bg:#101408;--ink:#e8ecd4;--dim:#87916b;--accent:#a3e635;--line:#26301a;--card:#1a2010}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:26px 14px}
+h1{font-size:24px;letter-spacing:6px;color:var(--accent);text-transform:uppercase}
+.sub{color:var(--dim);letter-spacing:2px;font-size:10.5px;text-transform:uppercase;margin-top:6px}
+#worm{margin:18px 0;font-size:42px;text-align:center;letter-spacing:2px;min-height:52px}
+#stats{font-size:12px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;text-align:center;line-height:2}
+#stats b{color:var(--accent)}
+#addrow{display:flex;gap:8px;width:min(560px,94vw);margin-top:16px}
+input{background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--ink);font-family:inherit;font-size:13px;padding:11px 12px;flex:1;outline:none}
+input:focus{border-color:var(--accent)}
+input[type=number]{flex:0 0 90px}
+button{cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:11px 14px;font-family:inherit;font-size:12.5px;letter-spacing:1px;text-transform:uppercase;transition:border-color .15s}
+button:hover{border-color:var(--accent)}
+#books{width:min(560px,94vw);margin-top:14px;display:grid;gap:9px}
+.book{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 15px;display:flex;align-items:center;gap:12px}
+.book .t{flex:1;font-size:13.5px}
+.book .p{font-size:11px;color:var(--dim);letter-spacing:1px}
+.book .bar{height:5px;background:var(--line);border-radius:3px;margin-top:7px;overflow:hidden}
+.book .fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.book button{padding:7px 10px;font-size:11px}
+.done{opacity:.55}.done .t{text-decoration:line-through}
+</style>
+</head>
+<body>
+<h1>Bookworm</h1>
+<div class="sub">feed the worm &middot; one page at a time</div>
+<div id="worm"></div>
+<div id="stats"></div>
+<div id="addrow">
+<input id="title" placeholder="book title" maxlength="60">
+<input id="pages" type="number" placeholder="pages" min="10" max="2000" value="300">
+<button id="add">Shelve it</button>
+</div>
+<div id="books"></div>
+<script>
+const $=id=>document.getElementById(id);
+let books=JSON.parse(localStorage.getItem('bookworm')||'[]');
+function save(){localStorage.setItem('bookworm',JSON.stringify(books));}
+function wormArt(){
+ const total=books.reduce((a,b)=>a+b.read,0);
+ const segs=Math.min(12,1+Math.floor(total/50));
+ return '<span style="font-size:'+(20+segs*2)+'px">🐛</span>'+'🟢'.repeat(0)+'~'.repeat(segs)+(total>=500?' 📚':'');
+}
+function render(){
+ $('worm').innerHTML=wormArt();
+ const done=books.filter(b=>b.read>=b.pages).length;
+ $('stats').innerHTML='SHELVED <b>'+books.length+'</b> &middot; FINISHED <b>'+done+'</b> &middot; PAGES EATEN <b>'+books.reduce((a,b)=>a+b.read,0)+'</b>';
+ const el=$('books');el.innerHTML='';
+ books.forEach((b,i)=>{
+  const d=document.createElement('div');d.className='book'+(b.read>=b.pages?' done':'');
+  d.innerHTML='<div class="t">'+b.title.replace(/</g,'&lt;')+'<div class="p">'+b.read+' / '+b.pages+' pages</div><div class="bar"><div class="fill" style="width:'+Math.min(100,100*b.read/b.pages)+'%"></div></div></div>';
+  const btn=document.createElement('button');btn.textContent='+25 pgs';
+  btn.onclick=()=>{b.read=Math.min(b.pages,b.read+25);save();render();};
+  const del=document.createElement('button');del.textContent='x';
+  del.onclick=()=>{books.splice(i,1);save();render();};
+  d.appendChild(btn);d.appendChild(del);el.appendChild(d);});
+}
+$('add').onclick=()=>{
+ const t=$('title').value.trim(),p=parseInt($('pages').value)||300;
+ if(!t)return;
+ books.unshift({title:t,pages:p,read:0});$('title').value='';save();render();};
+$('title').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click();});
+if(!books.length){books=[{title:'Example: The Metamorphosis',pages:200,read:50}];}
+render();
+</script>
+</body>
+</html>
