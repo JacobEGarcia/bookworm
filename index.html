@@ -31,6 +31,8 @@ button:hover{border-color:#2e4b34;color:#2e4b34}
 .book .fill{height:100%;background:#2e4b34;border-radius:3px;transition:width .3s}
 .book button{padding:7px 10px;font-size:10px}
 .done{opacity:.55}.done .t{text-decoration:line-through}
+svg{display:block;width:100%;height:auto;overflow:visible}
+#worm{display:flex;align-items:center;justify-content:center;min-height:72px}
 </style>
 <style>/* phone layout */#addrow input{min-width:0;flex:1}</style>
 </head>
@@ -46,13 +48,19 @@ button:hover{border-color:#2e4b34;color:#2e4b34}
 </div>
 <div id="books"></div>
 <script>
+const V=(vb,b)=>`<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
+function worm(n,full){let g='';const w=60+n*22;for(let i=n;i>0;i--){const x=w-30-i*22,y=40+(i%2?0:-5);g+=`<circle cx="${x}" cy="${y}" r="15" fill="${i%2?'#7fb24a':'#96c65c'}" stroke="#4d7030" stroke-width="2"/><path d="M${x-5} ${y+13}v7M${x+5} ${y+13}v7" stroke="#4d7030" stroke-width="3" stroke-linecap="round"/>`;}
+const hx=w-28;g+=`<circle cx="${hx}" cy="30" r="21" fill="#96c65c" stroke="#4d7030" stroke-width="2"/><path d="M${hx-6} 11q-6-12-12-8M${hx+6} 11q6-12 12-8" fill="none" stroke="#4d7030" stroke-width="2.5"/><g fill="#fff" stroke="#3a2c1c" stroke-width="2"><circle cx="${hx-7}" cy="27" r="8"/><circle cx="${hx+11}" cy="27" r="8"/></g><path d="M${hx+1} 27h2" stroke="#3a2c1c" stroke-width="2"/><circle cx="${hx-5}" cy="28" r="2.6"/><circle cx="${hx+13}" cy="28" r="2.6"/><path d="M${hx-3} 41q6 5 12 0" fill="none" stroke="#3a2c1c" stroke-width="2" stroke-linecap="round"/>`;
+if(full)g+=`<g><rect x="${w+2}" y="46" width="40" height="11" fill="#b8452e"/><rect x="${w+6}" y="35" width="34" height="11" fill="#3f6f9a"/><rect x="${w}" y="24" width="38" height="11" fill="#d9a53a"/></g>`;
+const t=w+(full?46:6);return V(`0 0 ${t} 64`,g).replace('<svg',`<svg style="width:${Math.min(320,t*1.1)}px;max-width:100%;margin:auto"`);}
+
 const $=id=>document.getElementById(id);
 let books=JSON.parse(localStorage.getItem('bookworm')||'[]');
 function save(){localStorage.setItem('bookworm',JSON.stringify(books));}
 function wormArt(){
  const total=books.reduce((a,b)=>a+b.read,0);
  const segs=Math.min(12,1+Math.floor(total/50));
- return '<span style="font-size:'+(20+segs*2)+'px">🐛</span>'+'🟢'.repeat(0)+'~'.repeat(segs)+(total>=500?' 📚':'');
+ return worm(segs,total>=500);
 }
 function render(){
  $('worm').innerHTML=wormArt();
